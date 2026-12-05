@@ -35,10 +35,16 @@ public sealed class SettingsWindow(CoreContext core, SceneIO scenes, UiContext i
 
         DrawDangerZone();
 
-        if (TooltipButton("Restore default", "Reset every setting back to its factory default.") && ImGuiUtils.YesNoDialogue("AHAHAH", "AHAHAH", img) == true)
+        if (TooltipButton("Restore default",
+             "Reset every setting back to its factory default.\nDoes not save automatically — press Save Config afterwards to keep it."))
         {
-            SystemConfig.RestoreToDefault();
-            _resolutionLabels = null;
+            _img.Confirm.Ask("Restore default",
+                "Reset every setting to its factory default?\nYou still need to press Save Config to keep it.",
+                onYes: () =>
+                {
+                    SystemConfig.RestoreToDefault();
+                    _resolutionLabels = null;
+                });
         }
     }
 

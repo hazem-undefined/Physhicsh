@@ -11,6 +11,7 @@ public sealed class UiContext
     public UiFont Font { get; } = new();
     public WindowManager Windows { get; } = new();
     public PopupHost Popups { get; } = new();
+    public ConfirmDialog Confirm { get; } = new();
 
     public void Render()
     {
@@ -35,6 +36,7 @@ public sealed class UiContext
         try
         {
             Popups.Render();
+            Confirm.Render();
         }
         finally
         {

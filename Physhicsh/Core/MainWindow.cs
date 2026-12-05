@@ -35,7 +35,7 @@ public class MainWindow
         _sceneIO = new(_coreContext.World.CurrentWorld, _editorState, _objectReg);
 
         _ui.Windows.Register(
-            new DebugWindow(_coreContext, _ui, _objectReg, _editorState),
+            new DebugWindow(_coreContext, _objectReg, _editorState),
             new PropertiesWindow(_ui, _editorState),
             new SettingsWindow(_coreContext, _sceneIO, _ui));
 

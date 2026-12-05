@@ -5,10 +5,9 @@ using System.Collections.Generic;
 
 namespace Physhicsh.UI.ImGuiWindows;
 
-public class DebugWindow(CoreContext c, UiContext imgContx, ObjectRegistry reg, EditorState ed) : UiWindow(WindowId.Debug, "##debug", ImGuiWindowFlags.NoTitleBar)
+public class DebugWindow(CoreContext c, ObjectRegistry reg, EditorState ed) : UiWindow(WindowId.Debug, "##debug", ImGuiWindowFlags.NoTitleBar)
 {
     private readonly CoreContext _c = c;
-    private readonly UiContext _img = imgContx;
     private readonly ObjectRegistry _reg = reg;
     private readonly EditorState _ed = ed;
 
