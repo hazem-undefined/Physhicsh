@@ -79,7 +79,7 @@ public class GraphicsConfig
     public int OutlineThickness { get; set; } = 3;
     public int DragLineThickness { get; set; } = 3;
     public bool Gay { get; set; } = false;
-    public float GaySpeed { get; set; } = 0.01f;
+    public float GaySpeed { get; set; } = 0.81f;
     public float PPM { get; set; } = 32f;
 
     private bool _dimensionsLocked = false;

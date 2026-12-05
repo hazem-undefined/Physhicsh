@@ -13,7 +13,7 @@ public class CirclePhysicsObject : PhysicsObject
     private float _initialRadius;
     private readonly float _density;
 
-    public CirclePhysicsObject(float x, float y, float radius, RayColor color, float density = 1f, BodyType bodyType = BodyType.Dynamic)
+    public CirclePhysicsObject(float x, float y, float radius, RayColor color, float density = 10f, BodyType bodyType = BodyType.Dynamic)
         : base(x, y, color, bodyType)
     {
         _initialRadius = radius;

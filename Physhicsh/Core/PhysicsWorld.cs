@@ -13,8 +13,8 @@ namespace Physhicsh.Core
         {
             CurrentWorld = new World(new AethVec2(0, -9.81f * initGravityScale));
 
-            CurrentWorld.ContactManager.VelocityConstraintsMultithreadThreshold = 128;
-            CurrentWorld.ContactManager.PositionConstraintsMultithreadThreshold = 128;
+            CurrentWorld.ContactManager.VelocityConstraintsMultithreadThreshold = 256;
+            CurrentWorld.ContactManager.PositionConstraintsMultithreadThreshold = 256;
 
             _solver = new()
             {

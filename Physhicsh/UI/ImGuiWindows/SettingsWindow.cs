@@ -133,12 +133,11 @@ public class SettingsWindow(CoreContext c, ImGuiContext imgContx, SceneIO sc) : 
         }, "Global gravity multiplier. 0 = zero-G, 1 = normal, negative values flip gravity.\nHow far you can push the slider is set by Limits → Gravity Scale Limit.");
 
         ImGuiUtils.DrawCheckbox("GAY", SystemConfig.Instance.Graphics.Gay, (x) => SystemConfig.Instance.Graphics.Gay = x,
-            "Cycles every object's color through a continuous rainbow animation.");
+            "R A I N B O W.");
 
         if (SystemConfig.Instance.Graphics.Gay)
         {
-            ImGuiUtils.DrawSliderFloat("Gay Speed", SystemConfig.Instance.Graphics.GaySpeed, 0.02f, 5f, v => SystemConfig.Instance.Graphics.GaySpeed = v,
-                "How quickly the rainbow cycling advances.\nLower = faster color changes, higher = slower and smoother.");
+            ImGuiUtils.DrawSliderFloat("Gay every ms", SystemConfig.Instance.Graphics.GaySpeed, 0.81f, 0.3f, v => SystemConfig.Instance.Graphics.GaySpeed = v);
         }
     }
 
@@ -191,16 +190,16 @@ public class SettingsWindow(CoreContext c, ImGuiContext imgContx, SceneIO sc) : 
         ImGui.Text("Controls the limits of the sliders (eg. Gravity scale).");
         ImGui.Spacing();
 
-        ImGuiUtils.DrawSliderFloat2("Circle Spawn Radius Limit", l.CircleSpawnRadiusLimit, 0f, 1000f, v => l.CircleSpawnRadiusLimit = v,
+        ImGuiUtils.DrawSliderFloat2("Circle Spawn Radius Limit", l.CircleSpawnRadiusLimit, 0f, 10000f, v => l.CircleSpawnRadiusLimit = v,
             "Min/max radius allowed for circle spawning.\nConstrains the 'Circle radius' slider in the Spawn section.");
 
-        ImGuiUtils.DrawSliderFloat2("Rectangle Spawn Size Limit", l.RectangleSpawnSizeLimit, 0f, 1000f, v => l.RectangleSpawnSizeLimit = v,
+        ImGuiUtils.DrawSliderFloat2("Rectangle Spawn Size Limit", l.RectangleSpawnSizeLimit, 0f, 10000f, v => l.RectangleSpawnSizeLimit = v,
             "Min/max width and height allowed for rectangle spawning.\nConstrains the 'Rectangles size' slider in the Spawn section.");
 
-        ImGuiUtils.DrawSliderFloat2("Bounds Limit", l.BoundsLimit, 10f, 5000f, v => l.BoundsLimit = v,
+        ImGuiUtils.DrawSliderFloat2("Bounds Limit", l.BoundsLimit, 10f, 50000f, v => l.BoundsLimit = v,
             "Min/max range for the world boundary (wall) dimensions.\nRaise the upper bound if you want bigger play areas.");
 
-        ImGuiUtils.DrawSliderInt("Gravity Scale Limit", l.GravityScaleLimit, 1, 100, v => l.GravityScaleLimit = v,
+        ImGuiUtils.DrawSliderInt("Gravity Scale Limit", l.GravityScaleLimit, 1, 1000, v => l.GravityScaleLimit = v,
             "How far the Gravity scale slider in the Scene section can go in either direction (positive value used for ±range).\nIncrease for stronger/reversed-gravity experiments.");
     }
 
@@ -246,9 +245,6 @@ public class SettingsWindow(CoreContext c, ImGuiContext imgContx, SceneIO sc) : 
 
         ImGuiUtils.DrawCheckbox("Selects On Hover", c.SelectOnHover, v => c.SelectOnHover = v,
             "Select objects just by moving the mouse over them, without clicking.");
-
-        ImGuiUtils.DrawCheckbox("Dismiss On Blank", c.DismissOnBlank, v => c.DismissOnBlank = v,
-            "Deselects when the mouse pointer is on an empty space.");
 
         ImGuiUtils.DrawSliderFloat("Rotation Speed", c.RotationSpeed, 0f, 50f, v => c.RotationSpeed = v,
             "How fast objects rotate when you apply rotation input.");

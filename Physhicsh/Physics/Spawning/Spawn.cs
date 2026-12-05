@@ -30,7 +30,6 @@ public static class Spawn
     public static T SpawnPhysicsObject<T>(T obj, World world, List<PhysicsObject>? list = null, AethVec2? customSpawnPosition = null, float? customRotation = null) where T : PhysicsObject
     {
         list?.Add(obj);
-
         obj.Start(world);
 
         if (customRotation != null) obj.Body.Rotation = customRotation.Value;

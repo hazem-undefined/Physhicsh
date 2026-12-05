@@ -77,10 +77,11 @@ public sealed class InputController
             {
                 AetherUtils.ApplyFixtureToPicked(ref _selection.Current, pick);
             }
-            else if (SystemConfig.Instance.Controls.DismissOnBlank)
+            else
             {
                 _selection.Pick(_c.World.CurrentWorld, MousePosWorld);
             }
+
         }
 
         if (leftPressed)

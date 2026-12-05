@@ -7,6 +7,7 @@ public enum ImGuiWindowState
     None,
     Settings,
     Properties,
+    YesNo,
     Debug,
 }
 

@@ -7,7 +7,6 @@ public class ControlsConfig
     public float ZoomSpeed { get; set; } = 0.01f;
     public bool AutoSelectSpawnedObject { get; set; } = true;
     public bool SelectOnHover { get; set; } = true;
-    public bool DismissOnBlank { get; set; } = false;
     public float KinematicStiffness { get; set; } = 25f;
     public float JointMaxForcePerKg { get; set; } = 1000f;
     public float JointFrequency { get; set; } = 5f;

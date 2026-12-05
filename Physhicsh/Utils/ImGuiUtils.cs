@@ -1,4 +1,5 @@
 ﻿using ImGuiNET;
+using Physhicsh.UI;
 using System;
 
 namespace Physhicsh.Utils;
@@ -47,6 +48,38 @@ public static class ImGuiUtils
         return Draw(value, setter, Call, tooltip);
     }
 
+    public static bool YesNoDialogue(string header, string description, ImGuiVault _ui)
+    {
+        bool result = false;
+
+        _ui.Open(ImGuiWindowState.YesNo);
+
+        SysVec2 center = ImGui.GetMainViewport().GetCenter();
+        ImGui.SetNextWindowPos(center, ImGuiCond.Appearing, new SysVec2(0.5f, 0.5f));
+
+        if (ImGui.BeginPopupModal(header, ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            ImGui.TextWrapped(description);
+            ImGui.Separator();
+
+            if (ImGui.Button("Yes", new SysVec2(120, 0)))
+            {
+                result = true;
+                ImGui.CloseCurrentPopup();
+            }
+
+            ImGui.SameLine();
+
+            if (ImGui.Button("No", new SysVec2(120, 0)))
+            {
+                ImGui.CloseCurrentPopup();
+            }
+
+            ImGui.EndPopup();
+        }
+
+        return result;
+    }
 
     public static void Tooltip(string? tooltip = null)
     {

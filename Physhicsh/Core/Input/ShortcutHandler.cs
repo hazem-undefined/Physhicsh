@@ -1,4 +1,5 @@
-﻿using nkast.Aether.Physics2D.Dynamics;
+﻿using ImGuiNET;
+using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Common;
 using Physhicsh.Config;
 using Physhicsh.Physics.PhysicsObjects;
@@ -27,7 +28,6 @@ public class ShortcutHandler(CoreContext c, ImGuiContext imgContx, ObjectRegistr
 
         if (IsKey(KeyboardKey.Tab)) _openQuickSpawn(mousePos);
 
-        CameraZoomControls();
 
         if (IsKey(KeyboardKey.Z) && _reg.LatestDeletedObjects.Count > 0)
         {
@@ -74,7 +74,7 @@ public class ShortcutHandler(CoreContext c, ImGuiContext imgContx, ObjectRegistr
         {
             _c.SetCameraZoom(_c.Camera.Zoom + SystemConfig.Instance.Controls.ZoomSpeed);
         }
-        if (Raylib.GetMouseWheelMove() != 0)
+        //if (_img.UI.Raylib.GetMouseWheelMove() != 0)
         {
             float mWheel = Raylib.GetMouseWheelMove();
             _c.SetCameraZoom(_c.Camera.Zoom + (mWheel * SystemConfig.Instance.Controls.ZoomSpeed));
@@ -104,6 +104,9 @@ public class ShortcutHandler(CoreContext c, ImGuiContext imgContx, ObjectRegistr
         {
             _c.MoveCamera(new(dx, dy));
         }
+
+        if (!ImGui.GetIO().WantCaptureMouse)
+            CameraZoomControls();
     }
 
     private void SpawnShortcuts(AethVec2 mouse)
