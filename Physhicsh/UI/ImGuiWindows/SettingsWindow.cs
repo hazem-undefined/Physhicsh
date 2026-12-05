@@ -9,183 +9,231 @@ using Raylib_cs;
 using System;
 using System.Collections.Generic;
 using System.IO;
+
 namespace Physhicsh.UI.ImGuiWindows;
 
-public class SettingsWindow(CoreContext c, ImGuiContext imgContx, SceneIO sc) : IImGuiWindow
+public sealed class SettingsWindow(CoreContext core, SceneIO scenes)
+    : UiWindow(WindowId.Settings, "Settings")
 {
-    private readonly CoreContext _c = c;
-    private readonly ImGuiContext _img = imgContx;
-    private readonly SceneIO _sc = sc;
-    private int _selectedResIndex;
+    // Cached so we don't query monitors / allocate arrays every frame.
+    private string[]? _resolutionLabels;
+    private List<(int Width, int Height)> _resolutions = [];
+    private int _selectedResolution;
 
-    public void Draw()
+    protected override void DrawContents()
     {
-        if (!_img.ImgVault.IsOpen(ImGuiWindowState.Settings)) return;
+        SystemConfig cfg = SystemConfig.Instance;
 
-        _img.UI.BeginWindow("Settings", ImGuiWindowFlags.None, () =>
+        DrawToolbar();
+
+        Section("Scene", DrawScene);
+        Section("Spawn", DrawSpawn);
+        Section("Graphics", () => DrawGraphics(cfg.Graphics));
+        Section("Controls", () => DrawControls(cfg.Controls));
+        Section("Limits", () => DrawLimits(cfg.Limits));
+
+        DrawDangerZone();
+
+        if (TooltipButton("Restore default",
+            "Reset every setting back to its factory default.\nDoes not save automatically — press Save Config afterwards to keep it."))
         {
-            if (ImGui.SmallButton("X"))
-            {
-                _img.ImgVault.Close(ImGuiWindowState.Settings);
-                return;
-            }
-            ImGui.SameLine();
-            ImGui.SmallButton("?");
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
-            {
-                ImGui.SetTooltip("Ctrl + Left Click a slider to type an exact value.");
-            }
-
-            if (ImGui.Button("Save Config"))
-            {
-                SystemConfig.SerializeSystemConfig(SystemConfig.CONFIG_FILE_PATH, SystemConfig.Instance);
-            }
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
-            {
-                ImGui.SetTooltip("Write all current settings to the config file on disk.\nRun this before closing or your changes will be lost.");
-            }
-            ImGui.SameLine();
-            if (ImGui.Button("Reload Config"))
-            {
-                SystemConfig.Reload();
-            }
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
-            {
-                ImGui.SetTooltip("Discard unsaved changes and reload settings from the config file.");
-            }
-
-            DrawConfigSection("Scene", DrawSceneConfig);
-            DrawConfigSection("Spawn", DrawSpawnSettings);
-            DrawConfigSection("Graphics", SystemConfig.Instance.Graphics, DrawGraphicsConfig);
-            DrawConfigSection("Controls", SystemConfig.Instance.Controls, DrawControlsConfig);
-            DrawConfigSection("Limits", SystemConfig.Instance.Limits, DrawLimitsConfig);
-
-            if (ImGui.CollapsingHeader("VERY DANGEROUS !!!"))
-            {
-                ImGui.TextColored(new(255, 0, 0, 255), "All buttons here doesn't have confirmation.");
-                if (ImGui.Button("Clear All"))
-                {
-                    _sc.ClearAllPhysObjects();
-                }
-                if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
-                {
-                    ImGui.SetTooltip("Immediately deletes every physics object in the scene.\nThere is no undo — this cannot be reversed.");
-                }
-            }
-
-            if (ImGui.Button("Restore default"))
-            {
-                SystemConfig.RestoreToDefault();
-            }
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
-            {
-                ImGui.SetTooltip("Reset every setting back to its factory default.\nDoes not save automatically — press Save Config afterwards to keep it.");
-            }
-        });
+            SystemConfig.RestoreToDefault();
+            _resolutionLabels = null;
+        }
     }
 
-    private void DrawSceneConfig()
+    // ---------- Top bar ----------
+
+    private void DrawToolbar()
     {
-        bool isUsingFullscreen = SystemConfig.Instance.Graphics.Fullscreen;
+        ImGui.TextDisabled("(?)");
+        ImGuiUtils.Tooltip("Ctrl + Left Click a slider to type an exact value.");
 
-        if (ImGui.Button("Save Scene"))
+        if (TooltipButton("Save Config",
+            "Write all current settings to the config file on disk.\nRun this before closing or your changes will be lost."))
         {
-            if (isUsingFullscreen) Raylib.ToggleFullscreen();
-            DialogResult savePath = Dialog.FileSave("psf", Path.Combine(AppContext.BaseDirectory, SystemConfig.Instance.Paths.ScenesPath));
-            if (savePath.Path != null)
-            {
-                _sc.SaveScene(savePath.Path);
-            }
-            if (isUsingFullscreen) Raylib.ToggleFullscreen();
+            SystemConfig.SerializeSystemConfig(SystemConfig.CONFIG_FILE_PATH, SystemConfig.Instance);
+        }
 
-        }
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
-        {
-            ImGui.SetTooltip("Export the current scene to a .psf file.");
-        }
         ImGui.SameLine();
-        if (ImGui.Button("Select Scene"))
-        {
-            if (isUsingFullscreen) Raylib.ToggleFullscreen();
 
-            DialogResult selected = Dialog.FileOpen("psf", Path.Combine(AppContext.BaseDirectory, SystemConfig.Instance.Paths.ScenesPath));
-            if (selected.Path != null)
-            {
-                _sc.LoadScene(selected.Path);
-            }
-            if (isUsingFullscreen) Raylib.ToggleFullscreen();
-
-        }
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone))
+        if (TooltipButton("Reload Config",
+            "Discard unsaved changes and reload settings from the config file."))
         {
-            ImGui.SetTooltip("Load a .psf scene file. This replaces everything currently in the scene.");
+            SystemConfig.Reload();
+            _resolutionLabels = null;
         }
+    }
+
+    // ---------- Scene ----------
+
+    private void DrawScene()
+    {
+        if (TooltipButton("Save Scene", "Export the current scene to a .psf file.")
+            && PickScenePath(save: true) is { } savePath)
+        {
+            scenes.SaveScene(savePath);
+        }
+
         ImGui.SameLine();
-        ImGui.TextColored(Color.Green.ToVector4(), $"{_sc.SettingsImportExportMsg}");
 
-        ImGuiUtils.DrawColorEdit3("Background Color", _c.SceneSettings.CurrentBgColor.ToSysVector3(), (x) => _c.SceneSettings.CurrentBgColor = x.ToColor(),
+        if (TooltipButton("Select Scene", "Load a .psf scene file. This replaces everything currently in the scene.")
+            && PickScenePath(save: false) is { } loadPath)
+        {
+            scenes.LoadScene(loadPath);
+        }
+
+        ImGui.SameLine();
+        ImGui.TextColored(Color.Green.ToVector4(), $"{scenes.SettingsImportExportMsg}");
+
+        ImGuiUtils.DrawColorEdit3("Background Color", core.SceneSettings.CurrentBgColor.ToSysVector3(),
+            x => core.SceneSettings.CurrentBgColor = x.ToColor(),
             "The backdrop color drawn behind all physics objects.");
 
-        ImGuiUtils.DrawSliderInt("Gravity scale", (int)_c.SceneSettings.GravityScale, -SystemConfig.Instance.Limits.GravityScaleLimit, SystemConfig.Instance.Limits.GravityScaleLimit, (x) =>
-        {
-            _c.SceneSettings.GravityScale = x;
-            _c.World.CurrentWorld.Gravity = new(0, -9.81f * _c.SceneSettings.GravityScale);
-        }, "Global gravity multiplier. 0 = zero-G, 1 = normal, negative values flip gravity.\nHow far you can push the slider is set by Limits → Gravity Scale Limit.");
+        ImGuiUtils.DrawSliderInt("Gravity scale", (int)core.SceneSettings.GravityScale,
+            -SystemConfig.Instance.Limits.GravityScaleLimit, SystemConfig.Instance.Limits.GravityScaleLimit,
+            x =>
+            {
+                core.SceneSettings.GravityScale = x;
+                core.World.CurrentWorld.Gravity = new(0, -9.81f * core.SceneSettings.GravityScale);
+            },
+            "Global gravity multiplier. 0 = zero-G, 1 = normal, negative values flip gravity.\nHow far you can push the slider is set by Limits → Gravity Scale Limit.");
 
-        ImGuiUtils.DrawCheckbox("GAY", SystemConfig.Instance.Graphics.Gay, (x) => SystemConfig.Instance.Graphics.Gay = x,
-            "R A I N B O W.");
+        GraphicsConfig graphics = SystemConfig.Instance.Graphics;
 
-        if (SystemConfig.Instance.Graphics.Gay)
+        ImGuiUtils.DrawCheckbox("GAY", graphics.Gay, x => graphics.Gay = x, "R A I N B O W.");
+
+        if (graphics.Gay)
         {
-            ImGuiUtils.DrawSliderFloat("Gay every ms", SystemConfig.Instance.Graphics.GaySpeed, 0.81f, 0.3f, v => SystemConfig.Instance.Graphics.GaySpeed = v);
+            ImGuiUtils.DrawSliderFloat("Gay every ms", graphics.GaySpeed, 0.81f, 0.3f, v => graphics.GaySpeed = v);
         }
     }
 
-    private static void DrawSpawnSettings()
+    /// <summary>Opens a save/open dialog (leaving fullscreen first). Returns null if cancelled.</summary>
+    private static string? PickScenePath(bool save)
+    {
+        bool wasFullscreen = SystemConfig.Instance.Graphics.Fullscreen;
+        if (wasFullscreen) Raylib.ToggleFullscreen();
+
+        try
+        {
+            string folder = Path.Combine(AppContext.BaseDirectory, SystemConfig.Instance.Paths.ScenesPath);
+            DialogResult result = save ? Dialog.FileSave("psf", folder) : Dialog.FileOpen("psf", folder);
+            return result.Path;
+        }
+        finally
+        {
+            if (wasFullscreen) Raylib.ToggleFullscreen();
+        }
+    }
+
+    // ---------- Spawn ----------
+
+    private static void DrawSpawn()
     {
         SysVec2 circleLimit = SystemConfig.Instance.Limits.CircleSpawnRadiusLimit;
         SysVec2 rectLimit = SystemConfig.Instance.Limits.RectangleSpawnSizeLimit;
 
-        ImGuiUtils.DrawSliderFloat2("Circle radius", SpawnRules.Instance.CirclesRadius, circleLimit.X, circleLimit.Y, (x) => SpawnRules.Instance.CirclesRadius = x,
+        ImGuiUtils.DrawSliderFloat2("Circle radius", SpawnRules.Instance.CirclesRadius, circleLimit.X, circleLimit.Y,
+            x => SpawnRules.Instance.CirclesRadius = x,
             "Radius (world units) of newly spawned circles.\nThe min/max of this slider is controlled by Limits → Circle Spawn Radius Limit.");
 
-        ImGuiUtils.DrawSliderFloat2("Rectangles size", SpawnRules.Instance.RectSize, rectLimit.X, rectLimit.Y, (x) => SpawnRules.Instance.RectSize = x,
+        ImGuiUtils.DrawSliderFloat2("Rectangles size", SpawnRules.Instance.RectSize, rectLimit.X, rectLimit.Y,
+            x => SpawnRules.Instance.RectSize = x,
             "Width (X) and height (Y) of newly spawned rectangles, in world units.\nThe slider range is controlled by Limits → Rectangle Spawn Size Limit.");
 
-        ImGuiUtils.DrawCheckbox("Random Colors", SpawnRules.Instance.UseRandomColors, (x) => SpawnRules.Instance.UseRandomColors = x,
+        ImGuiUtils.DrawCheckbox("Random Colors", SpawnRules.Instance.UseRandomColors,
+            x => SpawnRules.Instance.UseRandomColors = x,
             "Give each spawned object a random color instead of using the fixed Spawn Color below.");
 
         if (!SpawnRules.Instance.UseRandomColors)
         {
-            ImGuiUtils.DrawColorEdit3("Spawn Color", SpawnRules.Instance.SpawnColor.ToSysVector3(), (x) => SpawnRules.Instance.SpawnColor = x.ToAetherVector3().ToColor(),
+            ImGuiUtils.DrawColorEdit3("Spawn Color", SpawnRules.Instance.SpawnColor.ToSysVector3(),
+                x => SpawnRules.Instance.SpawnColor = x.ToAetherVector3().ToColor(),
                 "The color applied to every newly spawned object when Random Colors is disabled.");
         }
     }
 
-    // ---------- Beware: Junk underneath ----------
+    // ---------- Graphics ----------
 
-    private static void DrawConfigSection<T>(string name, T config, Action<T> drawFields, string? tooltip = null)
+    private void DrawGraphics(GraphicsConfig g)
     {
-        if (ImGui.CollapsingHeader(name))
+        EnsureResolutionsLoaded(g);
+
+        if (_resolutionLabels!.Length > 0
+            && ImGui.Combo("Resolution", ref _selectedResolution, _resolutionLabels, _resolutionLabels.Length))
         {
-            ImGui.Indent();
-            drawFields(config);
-            ImGui.Unindent();
-        }
-    }
-    private static void DrawConfigSection(string name, Action drawFields, string? tooltip = null)
-    {
-        if (ImGui.CollapsingHeader(name))
-        {
-            ImGui.Indent();
-            drawFields();
-            ImGui.Unindent();
+            (int w, int h) = _resolutions[_selectedResolution];
+            g.SetResolution(w, h);
         }
 
-        ImGuiUtils.Tooltip(tooltip);
+        ImGuiUtils.DrawCheckbox("Fullscreen", g.Fullscreen, v => g.Fullscreen = v);
+        ImGuiUtils.DrawCheckbox("Use Vsync", g.UseVsync, v => g.UseVsync = v);
+        ImGuiUtils.DrawSliderInt("Max FPS", g.MaxFPS, 30, 360, v => g.MaxFPS = v, "Only effective when Vsync is off.");
+        ImGuiUtils.DrawSliderFloat("Pixels Per Meter", g.PPM, 8f, 128f, v => g.PPM = v);
+
+        ImGuiUtils.DrawCheckbox("Show Outline", g.ShowOutline, v => g.ShowOutline = v,
+            "Draw an outline around each physics object.");
+
+        if (g.ShowOutline)
+        {
+            ImGuiUtils.DrawColorEdit3("Outline Color", g.OutLineColor.ToSysVector3(), x => g.OutLineColor = x.ToColor());
+        }
+
+        ImGuiUtils.DrawCheckbox("Show Dragline", g.ShowDragLine, v => g.ShowDragLine = v,
+            "Draw a line between the cursor and the object you're dragging.");
+
+        if (g.ShowDragLine) // was checking ShowOutline before
+        {
+            ImGuiUtils.DrawColorEdit3("Dragline Color", g.DragLineColor.ToSysVector3(), x => g.DragLineColor = x.ToColor());
+        }
     }
 
-    private void DrawLimitsConfig(LimitsConfig l)
+    private void EnsureResolutionsLoaded(GraphicsConfig g)
+    {
+        if (_resolutionLabels is not null) return;
+
+        _resolutionLabels = Display.GetAvailableResolutionsStrings();
+        _resolutions = Display.GetAvailableResolutions();
+
+        int current = _resolutions.FindIndex(r => r.Width == g.ScreenWidth && r.Height == g.ScreenHeight);
+        _selectedResolution = Math.Max(current, 0);
+    }
+
+    // ---------- Controls ----------
+
+    private static void DrawControls(ControlsConfig ctl)
+    {
+        ImGuiUtils.DrawCheckbox("Auto Select Spawned Object", ctl.AutoSelectSpawnedObject, v => ctl.AutoSelectSpawnedObject = v,
+            "Automatically select a newly spawned object so you can grab or edit it right away.");
+
+        ImGuiUtils.DrawCheckbox("Selects On Hover", ctl.SelectOnHover, v => ctl.SelectOnHover = v,
+            "Select objects just by moving the mouse over them, without clicking.");
+
+        ImGuiUtils.DrawSliderFloat("Rotation Speed", ctl.RotationSpeed, 0f, 50f, v => ctl.RotationSpeed = v,
+            "How fast objects rotate when you apply rotation input.");
+
+        ImGuiUtils.DrawSliderFloat("Kinematic Stiffness", ctl.KinematicStiffness, 0f, 100f, v => ctl.KinematicStiffness = v);
+
+        ImGuiUtils.DrawSliderFloat("Joint Max Force / kg", ctl.JointMaxForcePerKg, 0f, 5000f, v => ctl.JointMaxForcePerKg = v,
+            "Maximum force the drag joint can apply per kilogram of object mass.\nHigher = heavier objects get pulled more firmly; lower = springier, easier to break.");
+
+        ImGuiUtils.DrawSliderFloat("Max Pull", ctl.MaxPull, 0f, 100f, v => ctl.MaxPull = v,
+            "Maximum distance the cursor can pull an object before the joint starts to stretch or snap.");
+
+        ImGuiUtils.DrawSliderFloat("Max Speed", ctl.MaxSpeed, 0f, 200f, v => ctl.MaxSpeed = v,
+            "Speed cap applied to objects while being dragged.");
+
+        ImGuiUtils.DrawSliderFloat("Mass Addition On Pick", ctl.MassAdditionOnPick, 0f, 500f, v => ctl.MassAdditionOnPick = v,
+            "Extra virtual mass added to an object while you're dragging it.");
+
+        ImGuiUtils.DrawSliderFloat("Joint Frequency", ctl.JointFrequency, 0f, 50f, v => ctl.JointFrequency = v,
+            "Spring oscillation frequency of the drag joint.\nHigher = stiffer, springier response; lower = floaty, softer feel.");
+    }
+
+    // ---------- Limits ----------
+
+    private static void DrawLimits(LimitsConfig l)
     {
         ImGui.Text("Controls the limits of the sliders (eg. Gravity scale).");
         ImGui.Spacing();
@@ -203,67 +251,46 @@ public class SettingsWindow(CoreContext c, ImGuiContext imgContx, SceneIO sc) : 
             "How far the Gravity scale slider in the Scene section can go in either direction (positive value used for ±range).\nIncrease for stronger/reversed-gravity experiments.");
     }
 
-    private void DrawGraphicsConfig(GraphicsConfig g)
+    // ---------- Danger zone ----------
+
+    private void DrawDangerZone()
     {
-        string[] resStrings = Display.GetAvailableResolutionsStrings();
-        List<(int Width, int Height)> res = Display.GetAvailableResolutions();
+        if (!ImGui.CollapsingHeader("VERY DANGEROUS !!!")) return;
 
-        if (ImGui.Combo("Resolution", ref _selectedResIndex, resStrings, resStrings.Length))
+        ImGui.TextColored(new(1f, 0f, 0f, 1f), "None of the buttons here ask for confirmation.");
+
+        if (TooltipButton("Clear All",
+            "Immediately deletes every physics object in the scene.\nThere is no undo — this cannot be reversed."))
         {
-            (int w, int h) = res[_selectedResIndex];
-            SystemConfig.Instance.Graphics.SetResolution(w, h);
+            scenes.ClearAllPhysObjects();
         }
-
-        ImGuiUtils.DrawCheckbox("Fullscreen", g.Fullscreen, v => g.Fullscreen = v);
-
-        ImGuiUtils.DrawCheckbox("Use Vsync", g.UseVsync, v => g.UseVsync = v);
-
-        ImGuiUtils.DrawSliderInt("Max FPS", g.MaxFPS, 30, 360, v => g.MaxFPS = v, "only effective when Vsync is off.");
-
-        ImGuiUtils.DrawSliderFloat("Pixels Per Meter", g.PPM, 8f, 128f, v => g.PPM = v);
-
-        ImGuiUtils.DrawCheckbox("Show Outline", g.ShowOutline, v => g.ShowOutline = v, "Draw an outline around each physics object.");
-
-        if (g.ShowOutline)
-        {
-            ImGuiUtils.DrawColorEdit3("Outline Color", g.OutLineColor.ToSysVector3(), (x) => g.OutLineColor = x.ToColor());
-        }
-
-        ImGuiUtils.DrawCheckbox("Show Dragline", g.ShowDragLine, v => g.ShowDragLine = v, "Draw a line that shows       .");
-
-        if (g.ShowOutline)
-        {
-            ImGuiUtils.DrawColorEdit3("Dragline Color", g.DragLineColor.ToSysVector3(), (x) => g.DragLineColor = x.ToColor());
-        }
-
     }
 
-    private void DrawControlsConfig(ControlsConfig c)
+    // ---------- Helpers ----------
+
+    /// <summary>Collapsing header + indented body. Replaces both old DrawConfigSection overloads.</summary>
+    private static void Section(string title, Action drawBody, string? tooltip = null)
     {
-        ImGuiUtils.DrawCheckbox("Auto Select Spawned Object", c.AutoSelectSpawnedObject, v => c.AutoSelectSpawnedObject = v,
-            "Automatically select a newly spawned object so you can grab or edit it right away.");
+        bool open = ImGui.CollapsingHeader(title);
+        ImGuiUtils.Tooltip(tooltip);
+        if (!open) return;
 
-        ImGuiUtils.DrawCheckbox("Selects On Hover", c.SelectOnHover, v => c.SelectOnHover = v,
-            "Select objects just by moving the mouse over them, without clicking.");
+        ImGui.Indent();
+        try
+        {
+            drawBody();
+        }
+        finally
+        {
+            ImGui.Unindent();
+        }
+    }
 
-        ImGuiUtils.DrawSliderFloat("Rotation Speed", c.RotationSpeed, 0f, 50f, v => c.RotationSpeed = v,
-            "How fast objects rotate when you apply rotation input.");
-
-        ImGuiUtils.DrawSliderFloat("Kinematic Stiffness", c.KinematicStiffness, 0f, 100f, v => c.KinematicStiffness = v);
-
-        ImGuiUtils.DrawSliderFloat("Joint Max Force / kg", c.JointMaxForcePerKg, 0f, 5000f, v => c.JointMaxForcePerKg = v,
-            "Maximum force the drag joint can apply per kilogram of object mass.\nHigher = heavier objects get pulled more firmly; lower = springier, easier to break.");
-
-        ImGuiUtils.DrawSliderFloat("Max Pull", c.MaxPull, 0f, 100f, v => c.MaxPull = v,
-            "Maximum distance the cursor can pull an object before the joint starts to stretch or snap.");
-
-        ImGuiUtils.DrawSliderFloat("Max Speed", c.MaxSpeed, 0f, 200f, v => c.MaxSpeed = v,
-            "Speed cap applied to objects while being dragged.");
-
-        ImGuiUtils.DrawSliderFloat("Mass Addition On Pick", c.MassAdditionOnPick, 0f, 500f, v => c.MassAdditionOnPick = v,
-            "Extra virtual mass added to an object while you're dragging it.");
-
-        ImGuiUtils.DrawSliderFloat("Joint Frequency", c.JointFrequency, 0f, 50f, v => c.JointFrequency = v,
-            "Spring oscillation frequency of the drag joint.\nHigher = stiffer, springier response; lower = floaty, softer feel.");
+    /// <summary>Button that shows a tooltip when hovered. Returns true when clicked.</summary>
+    private static bool TooltipButton(string label, string tooltip)
+    {
+        bool clicked = ImGui.Button(label);
+        ImGuiUtils.Tooltip(tooltip);
+        return clicked;
     }
 }

@@ -12,11 +12,11 @@ using System.Linq;
 
 namespace Physhicsh.Core.Input;
 
-public class ShortcutHandler(CoreContext c, ImGuiContext imgContx, ObjectRegistry reg, SceneIO sc, Action<AethVec2> openQuickSpawn)
+public class ShortcutHandler(CoreContext c, UiContext imgContx, ObjectRegistry reg, SceneIO sc, Action<AethVec2> openQuickSpawn)
 {
     private readonly Action<AethVec2> _openQuickSpawn = openQuickSpawn;
     private readonly CoreContext _c = c;
-    private readonly ImGuiContext _img = imgContx;
+    private readonly UiContext _img = imgContx;
     private readonly ObjectRegistry _reg = reg;
     private readonly SceneIO _sc = sc;
     private PhysicsObject? _clipboard;
@@ -84,8 +84,8 @@ public class ShortcutHandler(CoreContext c, ImGuiContext imgContx, ObjectRegistr
     private void DebugFs()
     {
         if (IsKey(KeyboardKey.F2)) SystemConfig.Reload();
-        if (IsKey(KeyboardKey.F3)) _img.ShowDebugWindow = !_img.ShowDebugWindow;
-        if (IsKey(KeyboardKey.F4)) _img.ImgVault.Toggle(ImGuiWindowState.Settings);
+        //if (IsKey(KeyboardKey.F3)) _img.ShowDebugWindow = !_img.ShowDebugWindow;
+        //if (IsKey(KeyboardKey.F4)) _img.ImgVault.Toggle(ImGuiWindowState.Settings);
     }
 
     private void CameraMovement()

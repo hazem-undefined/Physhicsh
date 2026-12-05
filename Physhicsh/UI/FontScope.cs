@@ -1,10 +1,21 @@
-﻿using ImGuiNET;
+﻿
+using ImGuiNET;
+
 using System;
 
-namespace Physhicsh.UI;
-
+/// <summary>Pushes a font on creation and pops it on dispose. Does nothing for a null font.</summary>
 public readonly struct FontScope : IDisposable
 {
-    public FontScope(ImFontPtr font) => ImGui.PushFont(font);
-    public void Dispose() => ImGui.PopFont();
+    private readonly bool _pushed;
+
+    public FontScope(ImFontPtr font)
+    {
+        _pushed = font.IsLoaded();
+        if (_pushed) ImGui.PushFont(font);
+    }
+
+    public void Dispose()
+    {
+        if (_pushed) ImGui.PopFont();
+    }
 }

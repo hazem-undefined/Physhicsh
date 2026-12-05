@@ -29,11 +29,11 @@ public sealed class InputController
     }
     public AethVec2 BeginDragPosition { get; private set; }
     private readonly CoreContext _c;
-    private readonly ImGuiContext _img;
+    private readonly UiContext _img;
     private readonly ObjectRegistry _reg;
     private readonly EditorState _ed;
 
-    public InputController(EditorState ed, CoreContext c, ObjectRegistry reg, ImGuiContext img, SceneIO sc)
+    public InputController(EditorState ed, CoreContext c, ObjectRegistry reg, UiContext img, SceneIO sc)
     {
         _c = c;
         _ed = ed;
@@ -61,7 +61,7 @@ public sealed class InputController
 
     public void TickMouse()
     {
-        if (_img.UI.AnyPopupsOpen() || ImGui.GetIO().WantCaptureMouse)
+        if (ImGui.GetIO().WantCaptureMouse)
         {
             _drag.End();
             return;
@@ -130,6 +130,6 @@ public sealed class InputController
     }
 
     private void OpenQuickSpawnMenu(AethVec2 pos) =>
-        _img.UI.ShowPopup("##quick_spawn", Raylib.GetMousePosition(),
+        _img.Popups.Show("##quick_spawn", Raylib.GetMousePosition(),
             () => ImGuiStaticPopups.DrawQuickSpawnMenu(_c.World.CurrentWorld, pos, new(), _reg.PhysicsObjects));
 }

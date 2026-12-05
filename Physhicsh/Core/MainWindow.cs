@@ -1,5 +1,4 @@
-﻿using ImGuiNET;
-using nkast.Aether.Physics2D.Dynamics;
+﻿using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Common;
 using Physhicsh.Config;
 using Physhicsh.Core.Input;
@@ -11,8 +10,6 @@ using Raylib_cs;
 using rlImGui_cs;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 
 namespace Physhicsh.Core;
 
@@ -23,7 +20,7 @@ public class MainWindow
 
     private readonly CoreContext _coreContext = new();
     private readonly EditorState _editorState = new();
-    private readonly ImGuiContext _imGuiContext = new();
+    private readonly UiContext _ui = new();
     private readonly ObjectRegistry _objectReg = new();
     private SceneIO _sceneIO;
     private bool _screenSet = false;
@@ -37,10 +34,10 @@ public class MainWindow
 
         _sceneIO = new(_coreContext.World.CurrentWorld, _editorState, _objectReg);
 
-        _imGuiWindows = [
-            new DebugWindow(_coreContext, _imGuiContext, _objectReg, _editorState),
-            new PropertiesWindow(_imGuiContext, _editorState),
-            new SettingsWindow(_coreContext, _imGuiContext, _sceneIO)];
+        _ui.Windows.Register(
+            //new DebugWindow(_coreContext, _ui, _objectReg, _editorState),
+            //new PropertiesWindow(_ui, _editorState),
+            new SettingsWindow(_coreContext, _sceneIO));
 
         Raylib.SetConfigFlags(SystemConfig.Instance.Graphics.WindowFlags);
 
@@ -54,7 +51,7 @@ public class MainWindow
 
         InitializeImGui();
 
-        _input = new(_editorState, _coreContext, _objectReg, _imGuiContext, _sceneIO);
+        _input = new(_editorState, _coreContext, _objectReg, _ui, _sceneIO);
 
         _sceneIO.LoadScene("demo");
 
@@ -69,42 +66,7 @@ public class MainWindow
 
     private void InitializeImGui()
     {
-        ImFontPtr font = null;
-
-        // Try to load Arial, if doesn't exist, load whatever font in there
-        rlImGui.SetupUserFonts += io =>
-        {
-
-            if (File.Exists(_imGuiContext.ImgVault.IMGUI_FONT_PATH))
-            {
-                font = io.Fonts.AddFontFromFileTTF(_imGuiContext.ImgVault.IMGUI_FONT_PATH, 18.0f);
-
-                _imGuiContext.UI = new(font);
-            }
-            else
-            {
-                if (!Directory.Exists("fonts")) throw new FileNotFoundException("No fonts folder were found");
-
-                IEnumerable<string> fontsDir = Directory.EnumerateFiles("fonts");
-
-                if (!fontsDir.Any()) throw new FileNotFoundException("Empty fonts folder");
-
-                for (int i = 0; i < fontsDir.Count(); i++)
-                {
-                    string foundFile = fontsDir.ElementAt(i);
-                    if (foundFile.EndsWith(".ttf"))
-                    {
-                        _imGuiContext.UI = new(io.Fonts.AddFontFromFileTTF(
-                        foundFile,
-                        18.0f));
-                        break;
-                    }
-                }
-
-
-            }
-        };
-
+        rlImGui.SetupUserFonts += io => _ui.Font.Load(io);
         rlImGui.Setup(true);
     }
 
@@ -138,29 +100,28 @@ public class MainWindow
         if (Raylib.IsMouseButtonPressed(MouseButton.Right))
         {
             AethVec2 worldPos = _input.MousePosWorld;
+            PhysicsObject? target = _editorState.PickedObject;
 
-            _imGuiContext.UI.ShowPopup("##world_context", Raylib.GetMousePosition(), mb =>
+            _ui.Popups.Show("##world_context", Raylib.GetMousePosition(), menu =>
             {
-                mb.Item("Settings", () => _imGuiContext.ImgVault.Open(ImGuiWindowState.Settings));
+                menu.Item("Settings", () => _ui.Windows.Open(WindowId.Settings))
+                    .Separator()
+                    .SubMenu("Quick spawn", sub =>
+                        ImGuiStaticPopups.DrawQuickSpawnMenu(_coreContext.World.CurrentWorld, worldPos, sub, _objectReg.PhysicsObjects));
 
-                mb.Separator();
-
-                mb.SubMenu("Quick spawn", (x) => ImGuiStaticPopups.DrawQuickSpawnMenu(_coreContext.World.CurrentWorld, worldPos, x, _objectReg.PhysicsObjects));
-
-                if (_editorState.PickedObject is not null)
+                if (target is not null)
                 {
-                    mb.Separator();
-                    mb.Item("Delete", () => _sceneIO.DeletePhysicsObject(_editorState.PickedObject));
-                    mb.Item("Properties", () =>
-                    {
-                        if (_editorState.PickedObject != null)
-                            _editorState.PropertiesObject = _editorState.PickedObject;
-                        _imGuiContext.ImgVault.Open(ImGuiWindowState.Properties);
-                    });
+                    menu.Separator()
+                        .Item("Delete", () => _sceneIO.DeletePhysicsObject(target))
+                        .Item("Properties", () =>
+                        {
+                            _editorState.PropertiesObject = target;
+                            _ui.Windows.Open(WindowId.Properties);
+                        });
                 }
-
             });
         }
+
 
         foreach (PhysicsObject item in _objectReg.PhysicsObjects.ToArray())
         {
@@ -199,23 +160,7 @@ public class MainWindow
 
         rlImGui.Begin();
 
-        _imGuiContext.UI.BeginFrame();
-
-        foreach (IImGuiWindow window in _imGuiWindows)
-        {
-            window.Draw();
-        }
-
-        if (_imGuiContext.ShowDebugWindow)
-        {
-            _imGuiContext.ImgVault.Open(ImGuiWindowState.Debug);
-        }
-        else
-        {
-            _imGuiContext.ImgVault.Close(ImGuiWindowState.Debug);
-        }
-
-        _imGuiContext.UI.EndFrame();
+        _ui.Render();
 
         rlImGui.End();
         Raylib.EndDrawing();
