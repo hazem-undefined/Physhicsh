@@ -4,7 +4,6 @@ using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Config;
 using Physhicsh.Extensions;
 using Physhicsh.Json.DTO;
-using Physhicsh.UI;
 using Physhicsh.Utils;
 using Raylib_cs;
 using System;
@@ -115,7 +114,7 @@ public class PhysicsObject
         c.A = 255;
         return c;
     }
-    public virtual void Properties(ImGuiUI ui)
+    public virtual void Properties()
     {
         SysVec3 color = Color.ToSysVector3();
         ImGuiUtils.DrawColorEdit3("Color",

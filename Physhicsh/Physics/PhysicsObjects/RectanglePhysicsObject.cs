@@ -4,7 +4,6 @@ using nkast.Aether.Physics2D.Collision.Shapes;
 using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Config;
 using Physhicsh.Extensions;
-using Physhicsh.UI;
 using Raylib_cs;
 using System;
 
@@ -139,9 +138,9 @@ namespace Physhicsh.Physics.PhysicsObjects
 
             return ((maxX - minX) * SystemConfig.Instance.Graphics.PPM, (maxY - minY) * Config.SystemConfig.Instance.Graphics.PPM);
         }
-        public override void Properties(ImGuiUI ui)
+        public override void Properties()
         {
-            base.Properties(ui);
+            base.Properties();
 
             SysVec2 sizeRefSlider = Size.ToNumericsVector2();
             SysVec2 limit = SystemConfig.Instance.Limits.RectangleSpawnSizeLimit;

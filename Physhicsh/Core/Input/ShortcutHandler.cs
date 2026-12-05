@@ -84,7 +84,7 @@ public class ShortcutHandler(CoreContext c, UiContext imgContx, ObjectRegistry r
     private void DebugFs()
     {
         if (IsKey(KeyboardKey.F2)) SystemConfig.Reload();
-        //if (IsKey(KeyboardKey.F3)) _img.ShowDebugWindow = !_img.ShowDebugWindow;
+        if (IsKey(KeyboardKey.F3)) _img.Windows.Toggle(WindowId.Debug);
         //if (IsKey(KeyboardKey.F4)) _img.ImgVault.Toggle(ImGuiWindowState.Settings);
     }
 

@@ -2,7 +2,6 @@
 using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Config;
 using Physhicsh.Extensions;
-using Physhicsh.UI;
 using Raylib_cs;
 using System;
 
@@ -71,9 +70,9 @@ public class CirclePhysicsObject : PhysicsObject
         DrawCircleOutline(SystemConfig.Instance.Graphics.OutlineThickness);
     }
 
-    public override void Properties(ImGuiUI ui)
+    public override void Properties()
     {
-        base.Properties(ui);
+        base.Properties();
 
         float r = Radius;
         SysVec2 limit = SystemConfig.Instance.Limits.CircleSpawnRadiusLimit;

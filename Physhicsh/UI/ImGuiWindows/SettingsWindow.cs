@@ -12,13 +12,14 @@ using System.IO;
 
 namespace Physhicsh.UI.ImGuiWindows;
 
-public sealed class SettingsWindow(CoreContext core, SceneIO scenes)
+public sealed class SettingsWindow(CoreContext core, SceneIO scenes, UiContext img)
     : UiWindow(WindowId.Settings, "Settings")
 {
     // Cached so we don't query monitors / allocate arrays every frame.
     private string[]? _resolutionLabels;
     private List<(int Width, int Height)> _resolutions = [];
     private int _selectedResolution;
+    private UiContext _img = img;
 
     protected override void DrawContents()
     {
@@ -34,8 +35,7 @@ public sealed class SettingsWindow(CoreContext core, SceneIO scenes)
 
         DrawDangerZone();
 
-        if (TooltipButton("Restore default",
-            "Reset every setting back to its factory default.\nDoes not save automatically — press Save Config afterwards to keep it."))
+        if (TooltipButton("Restore default", "Reset every setting back to its factory default.") && ImGuiUtils.YesNoDialogue("AHAHAH", "AHAHAH", img) == true)
         {
             SystemConfig.RestoreToDefault();
             _resolutionLabels = null;

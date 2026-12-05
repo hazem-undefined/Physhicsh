@@ -48,11 +48,11 @@ public static class ImGuiUtils
         return Draw(value, setter, Call, tooltip);
     }
 
-    public static bool YesNoDialogue(string header, string description, ImGuiVault _ui)
+    public static bool? YesNoDialogue(string header, string description, UiContext _ui)
     {
-        bool result = false;
+        bool? result = null;
 
-        _ui.Open(ImGuiWindowState.YesNo);
+        _ui.Windows.Open(WindowId.YesNo);
 
         SysVec2 center = ImGui.GetMainViewport().GetCenter();
         ImGui.SetNextWindowPos(center, ImGuiCond.Appearing, new SysVec2(0.5f, 0.5f));
@@ -72,6 +72,7 @@ public static class ImGuiUtils
 
             if (ImGui.Button("No", new SysVec2(120, 0)))
             {
+                result = false;
                 ImGui.CloseCurrentPopup();
             }
 
