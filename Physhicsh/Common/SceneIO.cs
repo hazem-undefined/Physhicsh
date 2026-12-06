@@ -95,10 +95,10 @@ public class SceneIO
         if (obj.Body == null || !_reg.PhysicsObjects.Contains(obj))
             return;
 
-        if (obj is ICloneable c && storeInStack)
+        if (storeInStack)
         {
             Dictionary<PhysicsObject, AethVec2> d = [];
-            d.Add((PhysicsObject)c.Clone(), obj.Body.Position);
+            d.Add(obj.Clone(), obj.Body.Position);
             _reg.LatestDeletedObjects.Push(d);
         }
 

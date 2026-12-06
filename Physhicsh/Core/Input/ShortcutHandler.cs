@@ -48,7 +48,8 @@ public class ShortcutHandler(CoreContext c, UiContext imgContx, ObjectRegistry r
                 _clipboard = picked.Clone();
             }
 
-            if (IsKey(KeyboardKey.X)) _sc.DeletePhysicsObject(picked, true);
+            if (IsKey(KeyboardKey.X))
+                _sc.DeletePhysicsObject(picked, true);
 
             if (Raylib.IsKeyPressed(KeyboardKey.F))
             {
