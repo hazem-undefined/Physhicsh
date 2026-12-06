@@ -19,8 +19,8 @@ namespace Physhicsh.Core
 
             _solver = new()
             {
-                VelocityIterations = 8,
-                PositionIterations = 16,
+                VelocityIterations = 32,
+                PositionIterations = 32,
             };
         }
 
@@ -34,7 +34,7 @@ namespace Physhicsh.Core
 
             while (_accumulator >= Config.SystemConfig.Instance.Physics.FixedDt && stepCount < Config.SystemConfig.Instance.Physics.MaxSubSteps)
             {
-                CurrentWorld.Step(Config.SystemConfig.Instance.Physics.FixedDt, ref _solver);
+                CurrentWorld.Step(Config.SystemConfig.Instance.Physics.FixedDt);
                 _accumulator -= Config.SystemConfig.Instance.Physics.FixedDt;
                 stepCount++;
             }

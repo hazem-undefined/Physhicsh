@@ -157,7 +157,6 @@ public class MainWindow
 
         Raylib.BeginMode2D(_coreContext.GetRenderCamera());
 
-        DrawPhysicsDebug();
         DrawPhysicsObjects();
         if (_input != null && _editorState.PickedObject != null)
         {
@@ -187,6 +186,7 @@ public class MainWindow
     {
         float ppm = SystemConfig.Instance.Graphics.PPM;
         foreach (Body body in _coreContext.World.CurrentWorld.BodyList)
+        {
             foreach (Fixture f in body.FixtureList)
             {
                 switch (f.Shape)
@@ -205,6 +205,7 @@ public class MainWindow
                         break;
                 }
             }
+        }
     }
     private void DrawPhysicsObjects()
     {
