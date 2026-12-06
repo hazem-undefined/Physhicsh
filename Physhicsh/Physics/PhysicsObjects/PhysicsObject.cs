@@ -2,6 +2,7 @@
 using Newtonsoft.Json;
 using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Config;
+using Physhicsh.Debug;
 using Physhicsh.Extensions;
 using Physhicsh.Json.DTO;
 using Physhicsh.Utils;
@@ -35,6 +36,7 @@ public class PhysicsObject
     private PhysicsState? _initState;
     public float SpawnRotation => GetState().Rotation;
     private bool _appliedInitialState = false;
+    private float _restTime = 0f;
     public virtual void Start(World world)
     {
         if (_started) return;
@@ -48,6 +50,7 @@ public class PhysicsObject
 
         Body.Awake = true;
         Body.Enabled = true;
+        Body.SleepingAllowed = true;
         Body.ResetDynamics();
 
         _started = true;
@@ -56,9 +59,24 @@ public class PhysicsObject
 
     public virtual void PhysicsUpdate(World world)
     {
+        bool attached = Fixture is not null && Body.FixtureList.Contains(Fixture);
+        if (!attached)
+            Log.Error($"DETACHED fixture: {GetType().Name} at {Body.Position}");
+
+
         if (!_started) throw new Exception($"{this} didn't start.");
         if (!_appliedInitialState) throw new Exception($"{this} didn't apply initial state.");
         _bodyType = Body.BodyType;
+
+        if (Body.BodyType == BodyType.Dynamic && Body.LinearVelocity.LengthSquared() < 0.0025f && MathF.Abs(Body.AngularVelocity) < 0.2f)
+        {
+            _restTime += Raylib.GetFrameTime();
+            if (_restTime > 0.5f) Body.Awake = false;
+        }
+        else
+        {
+            _restTime = 0f;
+        }
     }
 
     public virtual void Draw()

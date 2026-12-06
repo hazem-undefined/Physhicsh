@@ -8,13 +8,14 @@ namespace Physhicsh.Core
         public World CurrentWorld { get; private set; } = null!;
         private float _accumulator;
         private SolverIterations _solver = new();
+        public int LastStepCount { get; private set; }
 
         public void Init(float initGravityScale)
         {
             CurrentWorld = new World(new AethVec2(0, -9.81f * initGravityScale));
 
-            CurrentWorld.ContactManager.VelocityConstraintsMultithreadThreshold = 256;
-            CurrentWorld.ContactManager.PositionConstraintsMultithreadThreshold = 256;
+            CurrentWorld.ContactManager.VelocityConstraintsMultithreadThreshold = int.MaxValue;
+            CurrentWorld.ContactManager.PositionConstraintsMultithreadThreshold = int.MaxValue;
 
             _solver = new()
             {
@@ -25,6 +26,7 @@ namespace Physhicsh.Core
 
         public void StepPhysics(float frameTime)
         {
+
             frameTime = Math.Min(frameTime, Config.SystemConfig.Instance.Physics.MaxFrameTime);
             _accumulator += frameTime;
 
@@ -41,6 +43,8 @@ namespace Physhicsh.Core
             {
                 _accumulator = 0f;
             }
+
+            LastStepCount = stepCount;
         }
     }
 }

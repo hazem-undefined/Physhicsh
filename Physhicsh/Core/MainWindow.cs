@@ -1,7 +1,10 @@
-﻿using nkast.Aether.Physics2D.Dynamics;
+﻿using nkast.Aether.Physics2D.Collision.Shapes;
+using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Common;
 using Physhicsh.Config;
 using Physhicsh.Core.Input;
+using Physhicsh.Debug;
+using Physhicsh.Extensions;
 using Physhicsh.Physics.PhysicsObjects;
 using Physhicsh.Scenes;
 using Physhicsh.UI;
@@ -9,13 +12,11 @@ using Physhicsh.UI.ImGuiWindows;
 using Raylib_cs;
 using rlImGui_cs;
 using System;
-using System.Collections.Generic;
 
 namespace Physhicsh.Core;
 
 public class MainWindow
 {
-    private List<IImGuiWindow> _imGuiWindows = [];
     private InputController? _input;
 
     private readonly CoreContext _coreContext = new();
@@ -59,6 +60,12 @@ public class MainWindow
         {
             Update();
             GraphicsUpdate();
+        }
+
+        foreach (PhysicsObject o in _objectReg.PhysicsObjects)
+        {
+            bool attached = o.Fixture is not null && o.Body.FixtureList.Contains(o.Fixture);
+            if (!attached) Log.Error($"DETACHED fixture: {o.GetType().Name} at {o.Body.Position}");
         }
 
         Raylib.CloseWindow();
@@ -150,6 +157,7 @@ public class MainWindow
 
         Raylib.BeginMode2D(_coreContext.GetRenderCamera());
 
+        DrawPhysicsDebug();
         DrawPhysicsObjects();
         if (_input != null && _editorState.PickedObject != null)
         {
@@ -175,6 +183,29 @@ public class MainWindow
         }
     }
 
+    private void DrawPhysicsDebug()
+    {
+        float ppm = SystemConfig.Instance.Graphics.PPM;
+        foreach (Body body in _coreContext.World.CurrentWorld.BodyList)
+            foreach (Fixture f in body.FixtureList)
+            {
+                switch (f.Shape)
+                {
+                    case CircleShape c:
+                        SysVec2 center = body.GetWorldPoint(c.Position).WorldToScreen().ToNumericsVector2();
+                        Raylib.DrawCircleLinesV(center, c.Radius * ppm, Color.Magenta);
+                        break;
+                    case PolygonShape p:
+                        for (int i = 0; i < p.Vertices.Count; i++)
+                        {
+                            SysVec2 a = body.GetWorldPoint(p.Vertices[i]).WorldToScreen().ToNumericsVector2();
+                            SysVec2 b = body.GetWorldPoint(p.Vertices[(i + 1) % p.Vertices.Count]).WorldToScreen().ToNumericsVector2();
+                            Raylib.DrawLineV(a, b, Color.Magenta);
+                        }
+                        break;
+                }
+            }
+    }
     private void DrawPhysicsObjects()
     {
         foreach (PhysicsObject obj in _objectReg.PhysicsObjects)

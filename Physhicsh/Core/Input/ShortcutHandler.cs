@@ -61,6 +61,11 @@ public class ShortcutHandler(CoreContext c, UiContext imgContx, ObjectRegistry r
                     picked?.Body.BodyType = BodyType.Static;
                 }
             }
+
+            if (Raylib.IsKeyPressed(KeyboardKey.Y) && picked is CirclePhysicsObject cc)
+            {
+                cc.LogMe = !cc.LogMe;
+            }
         }
     }
 

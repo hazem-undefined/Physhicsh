@@ -1,6 +1,7 @@
 ﻿using ImGuiNET;
 using nkast.Aether.Physics2D.Dynamics;
 using Physhicsh.Config;
+using Physhicsh.Debug;
 using Physhicsh.Extensions;
 using Raylib_cs;
 using System;
@@ -11,8 +12,9 @@ public class CirclePhysicsObject : PhysicsObject
 {
     private float _initialRadius;
     private readonly float _density;
+    public bool LogMe = false;
 
-    public CirclePhysicsObject(float x, float y, float radius, RayColor color, float density = 10f, BodyType bodyType = BodyType.Dynamic)
+    public CirclePhysicsObject(float x, float y, float radius, RayColor color, float density = 100f, BodyType bodyType = BodyType.Dynamic)
         : base(x, y, color, bodyType)
     {
         _initialRadius = radius;
@@ -51,6 +53,9 @@ public class CirclePhysicsObject : PhysicsObject
 
         Fixture.Tag = this;
 
+        Body.AngularDamping = 2.0f;
+        Body.LinearDamping = 0.05f;
+
         ApplyInitialState();
     }
     public override void Draw()
@@ -58,11 +63,17 @@ public class CirclePhysicsObject : PhysicsObject
         base.Draw();
 
 
-
         Raylib.DrawCircleV(Body.Position.WorldToScreen().ToNumericsVector2(),
                            _screenRadius, Color);
     }
 
+    public override void PhysicsUpdate(World world)
+    {
+        base.PhysicsUpdate(world);
+
+        if (LogMe)
+            Log.Info($"awake={Body.Awake} pos={Body.Position} lin={Body.LinearVelocity} ang={Body.AngularVelocity:F2} contacts={Body.ContactList != null}");
+    }
 
     public override void DrawOutline()
     {
