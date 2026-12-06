@@ -263,12 +263,11 @@ public sealed class SettingsWindow(CoreContext core, SceneIO scenes, UiContext i
     {
         if (!ImGui.CollapsingHeader("VERY DANGEROUS !!!")) return;
 
-        ImGui.TextColored(new(1f, 0f, 0f, 1f), "None of the buttons here ask for confirmation.");
-
-        if (TooltipButton("Clear All",
-            "Immediately deletes every physics object in the scene.\nThere is no undo — this cannot be reversed."))
+        if (TooltipButton("Clear All", "Immediately deletes every physics object in the scene.\nThere is no undo — this cannot be reversed."))
         {
-            scenes.ClearAllPhysObjects();
+            _img.Confirm.Ask("Clear All",
+                "This will delete all objects in this scene.",
+                scenes.ClearAllPhysObjects);
         }
     }
 
