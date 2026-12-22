@@ -19,13 +19,13 @@ public class DebugWindow(CoreContext c, ObjectRegistry reg, EditorState ed) : Ui
         ImGui.Text($"Count: {_reg.PhysicsObjects.Count}");
         ImGui.Text($"Physics: {_c.Profiler["PHYSICS"]}ms, Update: {_c.Profiler["UPDATE"]}ms");
         ImGui.Text($"Last step count: {_c.World.LastStepCount}");
+        ImGui.Text($"Camera: offset={_c.Camera.Offset} offset={_c.Camera.Target} offset={_c.Camera.Zoom} offset={_c.Camera.Rotation} ");
         foreach (KeyValuePair<string, object> dtext in _c.Profiler.DebugTexts)
         {
             ImGui.Text($"{dtext.Key}: {dtext.Value}");
         }
         ImGui.Text($"Picked: {_ed.PickedObject}");
         ImGui.Text($"Properties: {_ed.PropertiesObject}");
-
         ImGui.Separator();
         PhysicsObject? p = _ed.PickedObject;
 

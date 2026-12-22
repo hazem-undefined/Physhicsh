@@ -1,72 +1,80 @@
 ﻿using Newtonsoft.Json;
 using Physhicsh.Data;
-using Physhicsh.Physics.PhysicsObjects;
 using Physhicsh.Utils;
 using System;
 using System.IO;
 
 namespace Physhicsh.Scenes;
 
-public class SceneManager
+public sealed class SceneManager
 {
-    public Scene? CurrentScene { get; private set; }
-
-    public SceneManager()
-    {
-        CurrentScene = new();
-    }
-
     public Scene? LoadSceneFromFile(string path)
     {
-        string resolved = Format(path);
-        if (!File.Exists(resolved))
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        string resolvedPath = Format(path);
+        if (!File.Exists(resolvedPath))
             return null;
 
-        string json = File.ReadAllText(resolved);
-
-        Scene? loadedScene;
         try
         {
-            loadedScene = JsonConvert.DeserializeObject<Scene>(json, JsonSerializerConfig.Settings);
+            string json = File.ReadAllText(resolvedPath);
+            Scene? scene = JsonConvert.DeserializeObject<Scene>(json, JsonSerializerConfig.Settings);
+            Validate(scene, resolvedPath);
+            return scene;
         }
         catch (JsonException ex)
         {
-            throw new FileLoadException($"{path} is not a valid scene file.", ex);
+            throw new FileLoadException($"'{resolvedPath}' is not a valid scene file.", ex);
         }
+    }
 
-        Validate(loadedScene, path);
-        return loadedScene;
+    public string SaveSceneToFile(string path, Scene scene)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(scene);
+        Validate(scene, path);
+
+        string resolvedPath = Format(path);
+        string? directory = Path.GetDirectoryName(resolvedPath);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        string json = JsonConvert.SerializeObject(scene, JsonSerializerConfig.Settings);
+        File.WriteAllText(resolvedPath, json);
+        return resolvedPath;
     }
 
     private static void Validate(Scene? scene, string path)
     {
-        if (scene is null) throw new FileLoadException($"{path}: not a scene file.");
-        if (scene.Objects is null) throw new FileLoadException($"{path}: missing Objects.");
+        if (scene is null)
+            throw new FileLoadException($"'{path}' does not contain a scene.");
+        if (scene.Objects is null)
+            throw new FileLoadException($"'{path}' is missing the Objects collection.");
 
         for (int i = 0; i < scene.Objects.Count; i++)
         {
             if (scene.Objects[i] is null)
-            {
-                throw new FileLoadException($"{path}: null object at index {i}.");
-            }
+                throw new FileLoadException($"'{path}' contains a null object at index {i}.");
         }
-    }
 
-    public void SaveSceneToFile(string path)
-    {
-        ArgumentNullException.ThrowIfNull(CurrentScene);
-
-        foreach (PhysicsObject obj in CurrentScene.Objects)
-            obj.CaptureForSave();
-
-        string json = JsonConvert.SerializeObject(CurrentScene, JsonSerializerConfig.Settings);
-
-        File.WriteAllText(Format(path), json);
+        if (scene.Camera is { } camera
+            && (!float.IsFinite(camera.Offset.X) || !float.IsFinite(camera.Offset.Y)
+                || !float.IsFinite(camera.Target.X) || !float.IsFinite(camera.Target.Y)
+                || !float.IsFinite(camera.Rotation) || !float.IsFinite(camera.Zoom) || camera.Zoom <= 0f))
+        {
+            throw new FileLoadException($"'{path}' contains an invalid camera.");
+        }
     }
 
     private static string Format(string path)
     {
+        if (Path.IsPathRooted(path)
+            && path.EndsWith(Config.SystemConfig.PHYSHICSH_SCENE_FILE, StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+
         return FormatUtils.FormatPath(path, Config.SystemConfig.PHYSHICSH_SCENE_FILE, Config.SystemConfig.Instance.Paths.ScenesPath);
     }
-
 }

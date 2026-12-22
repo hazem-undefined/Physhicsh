@@ -206,9 +206,14 @@ public class PhysicsObject
         if (s.Mass > 0f && Body.BodyType == BodyType.Dynamic) Body.Mass = s.Mass;
     }
 
-    public BodySaveDTO CaptureForSave()
+    internal void RestoreFromSave(BodySaveDTO bodyData, RayColor color, bool locked, bool gay, float friction, float restitution)
     {
-        BodyData = BodySaveDTO.ToData(Body);
-        return BodyData;
+        BodyData = bodyData;
+        _startPosition = bodyData.Position;
+        _bodyType = bodyData.BodyType;
+        Color = color;
+        Locked = locked;
+        Gay = gay;
+        _initState = new PhysicsState(color, gay, locked, bodyData.BodyType, bodyData.Rotation, bodyData.Mass, friction, restitution);
     }
 }

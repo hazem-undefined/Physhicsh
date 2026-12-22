@@ -5,20 +5,24 @@ using Physhicsh.Scenes;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Physhicsh.Common;
 
-public class SceneIO
+public sealed class SceneIO
 {
     public SceneManager SceneManager { get; } = new();
-    public string SettingsImportExportMsg { get; set; } = string.Empty;
+    public Scene CurrentScene { get; private set; } = new();
+    public string SettingsImportExportMsg { get; private set; } = string.Empty;
 
     private readonly World _currentWorld;
     private readonly EditorState _edState;
     private readonly ObjectRegistry _reg;
+    private readonly CoreContext _core;
 
-    public SceneIO(World currentWorld, EditorState edState, ObjectRegistry reg)
+    public SceneIO(CoreContext core, World currentWorld, EditorState edState, ObjectRegistry reg)
     {
+        _core = core;
         _currentWorld = currentWorld;
         _edState = edState;
         _reg = reg;
@@ -26,68 +30,88 @@ public class SceneIO
 
     public void LoadScene(string path)
     {
-        Scene? newScene;
+        Scene? scene;
         try
         {
-            newScene = SceneManager.LoadSceneFromFile(path);
+            scene = SceneManager.LoadSceneFromFile(path);
         }
         catch (Exception ex)
         {
-            SettingsImportExportMsg = $"Couldn't load {Path.GetFileName(path)}, check log.";
-            Log.Error(ex.Message);
+            ReportLoadFailure(path, ex);
             return;
         }
 
-        if (newScene is null)
+        if (scene is null)
         {
-            SettingsImportExportMsg = $"Couldn't load {Path.GetFileName(path)}, check log.";
+            SettingsImportExportMsg = $"Couldn't find {Path.GetFileName(path)}.";
             return;
         }
 
         List<PhysicsObject> started = [];
         try
         {
-            foreach (PhysicsObject obj in newScene.Objects)
+            foreach (PhysicsObject obj in scene.Objects)
             {
-                obj.Start(_currentWorld);
                 started.Add(obj);
+                obj.Start(_currentWorld);
             }
         }
         catch (Exception ex)
         {
             foreach (PhysicsObject obj in started)
-                try { obj.Delete(); } catch (Exception sx) { Log.Error(sx.Message); }
+            {
+                if (obj.Body is null)
+                    continue;
 
-            SettingsImportExportMsg = $"Couldn't load {Path.GetFileName(path)}, check log.";
-            Log.Error(ex.Message);
+                try { obj.Delete(); }
+                catch (Exception cleanupException) { Log.Error(cleanupException.Message); }
+            }
+
+            ReportLoadFailure(path, ex);
             return;
         }
 
         ClearAllPhysObjects();
         _reg.PhysicsObjects.AddRange(started);
-        SceneManager?.CurrentScene?.Objects = newScene.Objects;
+        CurrentScene = scene;
+
+        if (scene.Camera is { } camera)
+            _core.Camera = camera;
+
         SettingsImportExportMsg = $"Loaded {Path.GetFileName(path)}";
     }
 
     public void SaveScene(string path)
     {
-        SceneManager.CurrentScene?.Objects.Clear();
-        SceneManager.CurrentScene?.Objects.AddRange(_reg.PhysicsObjects);
-        SceneManager.SaveSceneToFile(path);
-        SettingsImportExportMsg = $"Saved to {path + ".psf"}";
+        Scene scene = new()
+        {
+            Objects = [.. _reg.PhysicsObjects],
+            Camera = _core.Camera
+        };
+
+        try
+        {
+            string savedPath = SceneManager.SaveSceneToFile(path, scene);
+            CurrentScene = scene;
+            SettingsImportExportMsg = $"Saved to {savedPath}";
+        }
+        catch (Exception ex)
+        {
+            SettingsImportExportMsg = $"Couldn't save {Path.GetFileName(path)}, check log.";
+            Log.Error(ex.Message);
+        }
     }
 
     public void ClearAllPhysObjects()
     {
-        if (_edState.PropertiesObject != null) _edState.PropertiesObject = null;
-        if (_edState.PickedObject != null) _edState.PickedObject = null;
+        _edState.PropertiesObject = null;
+        _edState.PickedObject = null;
 
         foreach (PhysicsObject item in _reg.PhysicsObjects.ToArray())
-        {
             DeletePhysicsObject(item);
-        }
 
         _reg.PhysicsObjects.Clear();
+        _reg.LatestDeletedObjects.Clear();
     }
 
     public void DeletePhysicsObject(PhysicsObject obj, bool storeInStack = false)
@@ -97,9 +121,9 @@ public class SceneIO
 
         if (storeInStack)
         {
-            Dictionary<PhysicsObject, AethVec2> d = [];
-            d.Add(obj.Clone(), obj.Body.Position);
-            _reg.LatestDeletedObjects.Push(d);
+            Dictionary<PhysicsObject, AethVec2> deleted = [];
+            deleted.Add(obj.Clone(), obj.Body.Position);
+            _reg.LatestDeletedObjects.Push(deleted);
         }
 
         obj.Delete();
@@ -109,5 +133,11 @@ public class SceneIO
             _edState.PropertiesObject = null;
         if (ReferenceEquals(_edState.PickedObject, obj))
             _edState.PickedObject = null;
+    }
+
+    private void ReportLoadFailure(string path, Exception exception)
+    {
+        SettingsImportExportMsg = $"Couldn't load {Path.GetFileName(path)}, check log.";
+        Log.Error(exception.Message);
     }
 }

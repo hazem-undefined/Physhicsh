@@ -3,16 +3,19 @@ using Physhicsh.Debug;
 using Physhicsh.Scenes;
 using Raylib_cs;
 using System;
+using System.Text.Json.Serialization;
 
 namespace Physhicsh.Common;
 
 public class CoreContext()
 {
     public SceneSettings SceneSettings { get; } = new();
+    [JsonIgnore]
     public PhysicsWorld World { get; } = new();
+    [JsonIgnore]
     public Profiler Profiler { get; } = new();
     public SysVec2 MovedDistance { get; private set; }
-    public Camera2D Camera { get; private set; }
+    public Camera2D Camera { get; set; }
 
     public const int REF_WIDTH = 1280;
     public const int REF_HEIGHT = 640;

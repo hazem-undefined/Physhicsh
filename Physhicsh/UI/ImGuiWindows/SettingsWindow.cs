@@ -20,7 +20,6 @@ public sealed class SettingsWindow(CoreContext core, SceneIO scenes, UiContext i
     private List<(int Width, int Height)> _resolutions = [];
     private int _selectedResolution;
     private UiContext _img = img;
-
     protected override void DrawContents()
     {
         SystemConfig cfg = SystemConfig.Instance;

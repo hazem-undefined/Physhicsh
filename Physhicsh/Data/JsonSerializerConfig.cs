@@ -1,12 +1,9 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
-using nkast.Aether.Physics2D.Dynamics;
-using Physhicsh.Debug;
-using Physhicsh.Physics.PhysicsObjects;
+using Raylib_cs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-
 
 namespace Physhicsh.Data;
 
@@ -14,36 +11,32 @@ public static class JsonSerializerConfig
 {
     private static readonly Dictionary<Type, HashSet<string>> _allowed = new()
     {
-        [typeof(PhysicsObject)] = ["Body", "Color", "Locked", "Fixture"],
-        [typeof(Body)] = ["Tag", "Position", "Rotation", "BodyType", "IsBullet", "Mass"],
-        [typeof(Fixture)] = ["Friction", "Restitution", "Shape"],
+        [typeof(Camera2D)] = ["Offset", "Target", "Rotation", "Zoom"]
     };
 
     public static readonly JsonSerializerSettings Settings = new()
     {
-        TypeNameHandling = TypeNameHandling.Auto, // solves polymorphic types
+        TypeNameHandling = TypeNameHandling.None,
         ContractResolver = new AllowList(),
+        Converters = [new PhysicsObjectJsonConverter()],
         MissingMemberHandling = MissingMemberHandling.Error,
-        ConstructorHandling = ConstructorHandling.AllowNonPublicDefaultConstructor, // for internal fucking constructs
-        ReferenceLoopHandling = ReferenceLoopHandling.Ignore, // because fixture references body and references body references fixture, manyaka
+        ConstructorHandling = ConstructorHandling.AllowNonPublicDefaultConstructor,
         NullValueHandling = NullValueHandling.Include,
-        ObjectCreationHandling = ObjectCreationHandling.Replace,
-        Error = (_, args) =>
-        {
-            Log.Error(
-                $"Deserializing {args.ErrorContext.Path}: {args.ErrorContext.Error.Message}");
-            args.ErrorContext.Handled = true;
-        }
+        ObjectCreationHandling = ObjectCreationHandling.Replace
     };
 
-    private class AllowList : DefaultContractResolver
+    private sealed class AllowList : DefaultContractResolver
     {
         protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
         {
-            IList<JsonProperty> props = base.CreateProperties(type, memberSerialization);
-            if (!_allowed.TryGetValue(type, out HashSet<string>? smash)) return props;
+            if (type.IsValueType && !type.IsPrimitive && !type.IsEnum)
+                memberSerialization = MemberSerialization.Fields;
 
-            return props.Where(p => smash.Contains(p.PropertyName)).ToList();
+            IList<JsonProperty> properties = base.CreateProperties(type, memberSerialization);
+            if (!_allowed.TryGetValue(type, out HashSet<string>? allowed))
+                return properties;
+
+            return properties.Where(property => allowed.Contains(property.PropertyName)).ToList();
         }
     }
 }

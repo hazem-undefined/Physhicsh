@@ -33,7 +33,7 @@ public class MainWindow
         _coreContext.InitCamera();
         _coreContext.World.Init(_sceneSettings.GravityScale);
 
-        _sceneIO = new(_coreContext.World.CurrentWorld, _editorState, _objectReg);
+        _sceneIO = new(_coreContext, _coreContext.World.CurrentWorld, _editorState, _objectReg);
 
         _ui.Windows.Register(
             new DebugWindow(_coreContext, _objectReg, _editorState),

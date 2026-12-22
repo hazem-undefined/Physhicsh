@@ -12,6 +12,7 @@ namespace Physhicsh.Physics.PhysicsObjects
     public class RectanglePhysicsObject : PhysicsObject
     {
         public AethVec2 Size;
+        private readonly float _density;
         private float _widthPx;
         private float _heightPx;
         private Rectangle _rec;
@@ -22,12 +23,14 @@ namespace Physhicsh.Physics.PhysicsObjects
             : base(x, y, color, bodyType)
         {
             Size = new AethVec2(width, height);
+            _density = density;
         }
 
 
         private RectanglePhysicsObject(RectanglePhysicsObject source) : base(source)
         {
             Size = source.Size;
+            _density = source._density;
         }
 
         protected override PhysicsObject CreateCopy() => new RectanglePhysicsObject(this);
@@ -114,7 +117,7 @@ namespace Physhicsh.Physics.PhysicsObjects
 
         private void BuildFixture()
         {
-            Fixture = Body.CreateRectangle(Size.X, Size.Y, 10f, AethVec2.Zero);
+            Fixture = Body.CreateRectangle(Size.X, Size.Y, _density, AethVec2.Zero);
             Fixture.Restitution = 0.3f;
             Fixture.Friction = 0.5f;
 

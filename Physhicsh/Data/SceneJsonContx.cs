@@ -1,4 +1,5 @@
 ﻿using nkast.Aether.Physics2D.Collision.Shapes;
+using Physhicsh.Common;
 using Physhicsh.Data.DTO;
 using Physhicsh.Physics.PhysicsObjects;
 using Physhicsh.Scenes;
@@ -17,4 +18,5 @@ namespace Physhicsh.Json;
 [JsonSerializable(typeof(EdgeShape))]
 [JsonSerializable(typeof(ChainShape))]
 [JsonSerializable(typeof(ShapeSaveDTO))]
+[JsonSerializable(typeof(CoreContext))]
 public partial class SceneJsonContx : JsonSerializerContext;

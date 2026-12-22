@@ -22,7 +22,8 @@ public sealed class ShapeSaveDTO
 
     public static Shape FromData(ShapeSaveDTO d) => d.Kind switch
     {
-        ShapeType.Circle => new CircleShape(d.Radius!.Value, d.Density) { Density = d.Density, Position = new(d.Position.X, d.Position.Y) },
-        ShapeType.Polygon => new PolygonShape(new(d.Vertices), d.Density),
+        ShapeType.Circle when d.Radius is { } radius => new CircleShape(radius, d.Density) { Density = d.Density, Position = new(d.Position.X, d.Position.Y) },
+        ShapeType.Polygon when d.Vertices is not null => new PolygonShape(new(d.Vertices), d.Density),
+        _ => throw new KeyNotFoundException($"Invalid or incomplete shape data for {d.Kind}.")
     };
 }
